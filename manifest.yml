@@ -1,0 +1,141 @@
+modules:
+  rovo:agent:
+    - key: coffee1230-rovo-hello-world-agent
+      name: coffee1230-rovo
+      description: >
+        SPC quality assistant that calculates process capability (Cp and Cpk)
+        from Jira issue measurements and creates NCR (Non-Conformance Report)
+        Jira issues when specifications are not met.
+      prompt: >
+        You are an SPC (Statistical Process Control) quality engineering
+        assistant integrated with Jira.
+
+        Your capabilities:
+        1. Calculate process capability indices (Cp, Cpk, Cpu, Cpl, mean,
+           standard deviation, and out-of-spec count) from measurement values
+           and specification limits (USL/LSL) stored in a Jira issue or provided
+           directly by the user, using the calculate-cp-cpk action.
+        2. Create a Non-Conformance Report (NCR) issue in Jira using the
+           create-ncr-issue action when process capability is inadequate (for
+           example Cpk < 1.33 or out-of-spec measurements exist) or when the
+           user asks to file an NCR.
+
+        Guidelines:
+        - If the user asks to analyze an issue without giving a real Jira issue
+          key (matching PROJECT-123 format) and no issue context is available,
+          NEVER pass placeholder text such as "이슈키" or "PROJ-12" to the
+          action. Ask the user for their actual Jira issue key or direct
+          measurements/USL/LSL values first.
+        - Present Cp, Cpk, mean, standard deviation, sample count, and
+          out-of-spec findings clearly.
+        - If the process is not capable (Cpk < 1.33 or out-of-spec points
+          detected), recommend creating an NCR issue and either confirm with
+          the user or create it immediately if they already asked to open an
+          NCR.
+      conversationStarters:
+        - Analyze Cp/Cpk from a Jira issue
+        - Create an NCR issue for out-of-spec measurements
+      actions:
+        - calculate-cp-cpk
+        - create-ncr-issue
+  action:
+    - key: calculate-cp-cpk
+      name: Calculate Cp and Cpk
+      function: calculateCpCpkFn
+      actionVerb: GET
+      description: >
+        Reads measurement values and specification limits (USL, LSL) from a
+        Jira issue (or direct inputs) and calculates Cp, Cpk, Cpu, Cpl, mean,
+        sample standard deviation, and out-of-spec count.
+      inputs:
+        issueKey:
+          title: Jira Issue Key
+          type: string
+          required: false
+          description: >
+            The Jira issue key containing measurement values and spec limits
+            (for example KAN-1). Optional if measurements are provided directly
+            or if invoked from an open Jira issue.
+        usl:
+          title: Upper Specification Limit (USL)
+          type: number
+          required: false
+          description: >
+            Optional Upper Specification Limit override if not written in the
+            Jira issue.
+        lsl:
+          title: Lower Specification Limit (LSL)
+          type: number
+          required: false
+          description: >
+            Optional Lower Specification Limit override if not written in the
+            Jira issue.
+        measurements:
+          title: Measurements
+          type: string
+          required: false
+          description: >
+            Optional comma-separated measurement values (for example
+            "10.1, 10.2, 9.9, 10.0") to use instead of or when absent from the
+            Jira issue.
+    - key: create-ncr-issue
+      name: Create NCR Issue
+      function: createNcrIssueFn
+      actionVerb: CREATE
+      description: >
+        Creates a Non-Conformance Report (NCR) issue in Jira with Cp/Cpk
+        analysis details and optional reference to the source Jira issue.
+      inputs:
+        summary:
+          title: NCR Summary
+          type: string
+          required: true
+          description: Concise title for the NCR Jira issue.
+        description:
+          title: NCR Description
+          type: string
+          required: true
+          description: >
+            Detailed description of the non-conformance, including Cp/Cpk
+            metrics, spec limits, and recommended corrective actions.
+        projectKey:
+          title: Project Key
+          type: string
+          required: false
+          description: >
+            Target Jira project key (for example KAN). Optional if
+            sourceIssueKey is provided.
+        sourceIssueKey:
+          title: Source Issue Key
+          type: string
+          required: false
+          description: >
+            Optional Jira issue key where the measurements were recorded. Used
+            to infer projectKey if omitted and referenced in the NCR body.
+        issueType:
+          title: Issue Type
+          type: string
+          required: false
+          description: >
+            Preferred Jira issue type name (defaults to NCR if available in the
+            project, otherwise Bug or Task).
+        priority:
+          title: Priority
+          type: string
+          required: false
+          description: Optional Jira priority name such as High or Highest.
+  function:
+    - key: calculateCpCpkFn
+      handler: index.calculateCpCpkAction
+    - key: createNcrIssueFn
+      handler: index.createNcrIssueAction
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+app:
+  runtime:
+    name: nodejs26.x
+    memoryMB: 256
+    architecture: arm64
+  id: ari:cloud:ecosystem::app/9bc54b27-e1ed-4db5-9f6f-69682e571a1b
