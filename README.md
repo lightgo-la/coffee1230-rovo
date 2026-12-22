@@ -2,6 +2,8 @@
 
 An Atlassian Forge Rovo Agent that reads process measurement values and specification limits directly from Jira issues, calculates Statistical Process Control (SPC) capability indices (`Cp`, `Cpk`, `Cpu`, `Cpl`), and creates linked Non-Conformance Report (NCR) issues in Jira when capability requirements are not met.
 
+## ▶️ **Watch the Demo Video:** https://youtu.be/Oa-QkP18-v4
+
 ## Features
 - **Jira Issue SPC Analysis (`calculate-cp-cpk`)**
   - Fetches Jira issue summaries, descriptions (Atlassian Document Format), and comments via Jira REST API v3 using user-scoped authorization (`api.asUser().requestJira`).
